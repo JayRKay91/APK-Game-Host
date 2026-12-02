@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game APK Hub</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Game APK Hub</h1>
+      <p class="subtitle">Tap any game below to download and install on your Fire tablet.</p>
+    </div>
+    <button id="toggleAdminBtn" class="btn btn-secondary" type="button">Admin Upload</button>
+  </header>
+
+  <main class="container">
+    <section id="adminPanel" class="panel hidden">
+      <div id="loginBox" class="form-row">
+        <input id="adminPasswordInput" type="password" placeholder="Enter admin password" autocomplete="current-password" />
+        <button id="unlockBtn" class="btn btn-primary" type="button">Unlock</button>
+        <span id="authStatus" class="status-text"></span>
+      </div>
+
+      <form id="uploadForm" class="upload-form hidden">
+        <div class="panel-header">
+          <h2>Upload Custom APK</h2>
+          <button id="lockBtn" class="btn btn-small btn-secondary" type="button">Lock</button>
+        </div>
+
+        <label class="field">
+          <span>APK File (up to 250 MB)</span>
+          <input id="apkFileInput" type="file" accept=".apk,application/vnd.android.package-archive" required />
+        </label>
+
+        <div class="grid-2">
+          <label class="field">
+            <span>Game Title</span>
+            <input id="titleInput" type="text" placeholder="Auto-filled from filename" maxlength="100" />
+          </label>
+          <label class="field">
+            <span>Version (optional)</span>
+            <input id="versionInput" type="text" placeholder="e.g. 1.0.2" maxlength="32" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Notes / Description (optional)</span>
+          <textarea id="descInput" rows="2" placeholder="Controls, notes, or what's new..." maxlength="400"></textarea>
+        </label>
+
+        <div class="upload-actions">
+          <button id="uploadBtn" class="btn btn-primary" type="submit">Upload APK</button>
+          <span id="uploadStatus" class="status-text"></span>
+        </div>
+
+        <div id="progressWrap" class="progress-wrap hidden">
+          <div id="progressBar" class="progress-bar"></div>
+        </div>
+      </form>
+    </section>
+
+    <section id="gamesGrid" class="games-grid"></section>
+    <p id="emptyState" class="empty-state hidden">No games uploaded yet. Open <strong>Admin Upload</strong> to add your first APK.</p>
+
+    <details class="help-box">
+      <summary>Fire Tablet Install Tip</summary>
+      <p>Tap <strong>Download APK</strong>, wait for the download to finish, then tap the file in Silk Browser's Downloads menu. If prompted that installs are blocked, go to <strong>Settings &rarr; Apps &amp; Notifications &rarr; Special App Access &rarr; Install Unknown Apps</strong> and allow <strong>Silk Browser</strong>.</p>
+    </details>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

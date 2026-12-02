@@ -1,20 +1,5 @@
-# Operating System files
-.DS_Store
-Thumbs.db
-ehthumbs.db
-desktop.ini
-
-# Editor directories
-.vscode/
-.idea/
-
-# Client export artifacts (prevents test downloads from getting committed)
-*.stl
-*.png
-*.jpg
-*.jpeg
-*.webp
-*_manifest.json
-
-# Logs
-*.log
+node_modules/
+*.apk
+uploads/
+.env
+*.zip
