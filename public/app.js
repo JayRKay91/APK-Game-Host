@@ -9,6 +9,9 @@ const lockBtn = document.getElementById('lockBtn');
 const authStatus = document.getElementById('authStatus');
 const uploadForm = document.getElementById('uploadForm');
 const apkFileInput = document.getElementById('apkFileInput');
+const iconFileInput = document.getElementById('iconFileInput');
+const iconPreview = document.getElementById('iconPreview');
+const editIconInput = document.getElementById('editIconInput');
 const titleInput = document.getElementById('titleInput');
 const versionInput = document.getElementById('versionInput');
 const descInput = document.getElementById('descInput');
@@ -20,6 +23,7 @@ const gamesGrid = document.getElementById('gamesGrid');
 const emptyState = document.getElementById('emptyState');
 
 let adminPassword = sessionStorage.getItem('apkHubPass') || '';
+let iconTargetGameId = null;
 
 function formatBytes(bytes) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -29,6 +33,15 @@ function formatBytes(bytes) {
 function setStatus(el, msg, type = '') {
   el.textContent = msg;
   el.className = `status-text ${type}`.trim();
+}
+
+function clearIconPreview() {
+  if (iconPreview.dataset.url) {
+    URL.revokeObjectURL(iconPreview.dataset.url);
+    delete iconPreview.dataset.url;
+  }
+  iconPreview.src = '';
+  iconPreview.classList.add('hidden');
 }
 
 function updateAdminUI() {
@@ -46,6 +59,21 @@ async function loadGames() {
   renderGames();
 }
 
+async function uploadIcon(gameId, file) {
+  const res = await fetch(`/api/games/${encodeURIComponent(gameId)}/icon`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': file.type,
+      'x-admin-password': adminPassword
+    },
+    body: file
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Failed to upload game icon.');
+  }
+}
+
 function renderGames() {
   gamesGrid.innerHTML = '';
   emptyState.classList.toggle('hidden', cachedGames.length > 0);
@@ -55,6 +83,25 @@ function renderGames() {
     card.className = 'game-card';
 
     const info = document.createElement('div');
+    const header = document.createElement('div');
+    header.className = 'card-header';
+
+    if (game.iconFile) {
+      const iconImg = document.createElement('img');
+      iconImg.className = 'game-icon';
+      iconImg.src = `/icons/${encodeURIComponent(game.iconFile)}`;
+      iconImg.alt = `${game.title} icon`;
+      header.appendChild(iconImg);
+    } else {
+      const fallback = document.createElement('div');
+      fallback.className = 'game-icon-fallback';
+      fallback.textContent = (game.title || '?').trim().charAt(0).toUpperCase();
+      header.appendChild(fallback);
+    }
+
+    const headerText = document.createElement('div');
+    headerText.className = 'card-header-text';
+
     const top = document.createElement('div');
     top.className = 'card-top';
 
@@ -75,8 +122,10 @@ function renderGames() {
     const dateStr = new Date(game.uploadedAt).toLocaleDateString();
     meta.textContent = `${formatBytes(game.size)} • ${game.downloadName} • ${dateStr}`;
 
-    info.appendChild(top);
-    info.appendChild(meta);
+    headerText.appendChild(top);
+    headerText.appendChild(meta);
+    header.appendChild(headerText);
+    info.appendChild(header);
 
     if (game.description) {
       const desc = document.createElement('p');
@@ -95,12 +144,28 @@ function renderGames() {
     actions.appendChild(dlLink);
 
     if (adminPassword) {
+      const adminRow = document.createElement('div');
+      adminRow.className = 'admin-card-actions';
+
+      const iconBtn = document.createElement('button');
+      iconBtn.className = 'btn btn-secondary btn-small';
+      iconBtn.type = 'button';
+      iconBtn.textContent = game.iconFile ? 'Change Icon' : 'Set Icon';
+      iconBtn.addEventListener('click', () => {
+        iconTargetGameId = game.id;
+        editIconInput.value = '';
+        editIconInput.click();
+      });
+
       const delBtn = document.createElement('button');
       delBtn.className = 'btn btn-danger btn-small';
       delBtn.type = 'button';
       delBtn.textContent = 'Delete';
       delBtn.addEventListener('click', () => deleteGame(game.id, game.title));
-      actions.appendChild(delBtn);
+
+      adminRow.appendChild(iconBtn);
+      adminRow.appendChild(delBtn);
+      actions.appendChild(adminRow);
     }
 
     card.appendChild(info);
@@ -160,9 +225,35 @@ apkFileInput.addEventListener('change', () => {
   }
 });
 
+iconFileInput.addEventListener('change', () => {
+  clearIconPreview();
+  const file = iconFileInput.files[0];
+  if (file) {
+    const url = URL.createObjectURL(file);
+    iconPreview.dataset.url = url;
+    iconPreview.src = url;
+    iconPreview.classList.remove('hidden');
+  }
+});
+
+editIconInput.addEventListener('change', async () => {
+  const file = editIconInput.files[0];
+  const gameId = iconTargetGameId;
+  iconTargetGameId = null;
+  if (!file || !gameId) return;
+
+  try {
+    await uploadIcon(gameId, file);
+    await loadGames();
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
 uploadForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const file = apkFileInput.files[0];
+  const iconFile = iconFileInput.files[0];
   if (!file) return;
 
   const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
@@ -220,12 +311,25 @@ uploadForm.addEventListener('submit', async (e) => {
       method: 'POST',
       headers: { 'x-admin-password': adminPassword }
     });
+    const newGame = await doneRes.json().catch(() => ({}));
     if (!doneRes.ok) {
-      const err = await doneRes.json().catch(() => ({}));
-      throw new Error(err.error || 'Failed to finalize upload.');
+      throw new Error(newGame.error || 'Failed to finalize upload.');
+    }
+
+    if (iconFile && newGame.id) {
+      setStatus(uploadStatus, 'Uploading game icon...');
+      try {
+        await uploadIcon(newGame.id, iconFile);
+      } catch (iconErr) {
+        uploadForm.reset();
+        clearIconPreview();
+        await loadGames();
+        throw new Error(`APK uploaded, but icon failed: ${iconErr.message}`);
+      }
     }
 
     uploadForm.reset();
+    clearIconPreview();
     setStatus(uploadStatus, 'Upload complete!', 'ok');
     await loadGames();
   } catch (err) {

@@ -29,10 +29,19 @@
           <button id="lockBtn" class="btn btn-small btn-secondary" type="button">Lock</button>
         </div>
 
-        <label class="field">
-          <span>APK File (up to 250 MB)</span>
-          <input id="apkFileInput" type="file" accept=".apk,application/vnd.android.package-archive" required />
-        </label>
+        <div class="grid-2">
+          <label class="field">
+            <span>APK File (up to 250 MB)</span>
+            <input id="apkFileInput" type="file" accept=".apk,application/vnd.android.package-archive" required />
+          </label>
+          <label class="field">
+            <span>Game Icon (optional, PNG/JPG/WebP)</span>
+            <div class="icon-picker-row">
+              <img id="iconPreview" class="icon-preview hidden" alt="Icon preview" />
+              <input id="iconFileInput" type="file" accept="image/png,image/jpeg,image/webp" />
+            </div>
+          </label>
+        </div>
 
         <div class="grid-2">
           <label class="field">
@@ -60,6 +69,8 @@
         </div>
       </form>
     </section>
+
+    <input id="editIconInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
 
     <section id="gamesGrid" class="games-grid"></section>
     <p id="emptyState" class="empty-state hidden">No games uploaded yet. Open <strong>Admin Upload</strong> to add your first APK.</p>

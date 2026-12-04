@@ -80,6 +80,26 @@ body {
   color: var(--muted);
 }
 
+.icon-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.icon-picker-row input[type="file"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.icon-preview {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
 input[type="text"],
 input[type="password"],
 input[type="file"],
@@ -144,7 +164,7 @@ textarea {
 
 .games-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
   gap: 1rem;
 }
 
@@ -159,6 +179,42 @@ textarea {
   gap: 0.9rem;
 }
 
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+.game-icon,
+.game-icon-fallback {
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+
+.game-icon {
+  object-fit: cover;
+  background: var(--bg);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+.game-icon-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1e3a8a, #0f172a);
+  color: #93c5fd;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.card-header-text {
+  flex: 1;
+  min-width: 0;
+}
+
 .card-top {
   display: flex;
   justify-content: space-between;
@@ -166,7 +222,7 @@ textarea {
   gap: 0.5rem;
 }
 
-.game-title { margin: 0; font-size: 1.2rem; word-break: break-word; }
+.game-title { margin: 0; font-size: 1.15rem; word-break: break-word; }
 
 .badge {
   background: #334155;
@@ -177,10 +233,16 @@ textarea {
   white-space: nowrap;
 }
 
-.game-meta { color: var(--muted); font-size: 0.85rem; margin: 0.35rem 0 0; }
-.game-desc { margin: 0.55rem 0 0; font-size: 0.95rem; color: #cbd5e1; }
+.game-meta { color: var(--muted); font-size: 0.82rem; margin: 0.35rem 0 0; word-break: break-word; }
+.game-desc { margin: 0.7rem 0 0; font-size: 0.95rem; color: #cbd5e1; }
 
 .card-actions { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.admin-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
 
 .empty-state {
   text-align: center;

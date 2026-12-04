@@ -25,10 +25,18 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const MAX_APK_SIZE = 250 * 1024 * 1024; // 250 MB safety cap
 
 const UPLOAD_DIR = path.join(__dirname, 'uploads');
+const ICON_DIR = path.join(UPLOAD_DIR, 'icons');
 const TEMP_DIR = path.join(UPLOAD_DIR, '.tmp');
 const META_FILE = path.join(UPLOAD_DIR, 'games.json');
 
+const ALLOWED_ICON_TYPES = {
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/webp': '.webp'
+};
+
 fs.mkdirSync(TEMP_DIR, { recursive: true });
+fs.mkdirSync(ICON_DIR, { recursive: true });
 if (!fs.existsSync(META_FILE)) {
   fs.writeFileSync(META_FILE, '[]', 'utf8');
 }
@@ -177,6 +185,7 @@ app.post('/api/upload/complete/:uploadId', requireAdmin, async (req, res) => {
     description: session.description,
     downloadName: session.downloadName,
     storedFile,
+    iconFile: null,
     size: stat.size,
     uploadedAt: new Date().toISOString()
   };
@@ -186,6 +195,51 @@ app.post('/api/upload/complete/:uploadId', requireAdmin, async (req, res) => {
   await writeGames(games);
 
   res.status(201).json(game);
+});
+
+// Upload or replace a game's icon image (PNG, JPG, or WebP up to 10 MB)
+app.post(
+  '/api/games/:id/icon',
+  requireAdmin,
+  express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: '10mb' }),
+  async (req, res) => {
+    const contentType = (req.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const ext = ALLOWED_ICON_TYPES[contentType];
+    if (!ext) {
+      return res.status(400).json({ error: 'Icon must be a PNG, JPG, or WebP image.' });
+    }
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      return res.status(400).json({ error: 'Empty image payload.' });
+    }
+
+    const games = await readGames();
+    const game = games.find((g) => g.id === req.params.id);
+    if (!game) {
+      return res.status(404).json({ error: 'Game not found.' });
+    }
+
+    if (game.iconFile) {
+      await fsp.rm(path.join(ICON_DIR, path.basename(game.iconFile)), { force: true });
+    }
+
+    const iconFile = `${game.id}-${Date.now()}${ext}`;
+    await fsp.writeFile(path.join(ICON_DIR, iconFile), req.body);
+    game.iconFile = iconFile;
+    await writeGames(games);
+
+    res.json({ ok: true, iconFile });
+  }
+);
+
+// Serve game icon images
+app.get('/icons/:filename', (req, res) => {
+  const safeFile = path.basename(req.params.filename);
+  const filePath = path.join(ICON_DIR, safeFile);
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).send('Icon not found.');
+  }
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.sendFile(filePath);
 });
 
 // Stream APK download with proper Android MIME type for Fire OS / Silk Browser
@@ -212,7 +266,7 @@ app.get('/download/:id', async (req, res) => {
   fs.createReadStream(filePath).pipe(res);
 });
 
-// Delete an APK (admin only)
+// Delete an APK and its icon (admin only)
 app.delete('/api/games/:id', requireAdmin, async (req, res) => {
   const games = await readGames();
   const idx = games.findIndex((g) => g.id === req.params.id);
@@ -222,6 +276,9 @@ app.delete('/api/games/:id', requireAdmin, async (req, res) => {
 
   const [removed] = games.splice(idx, 1);
   await fsp.rm(path.join(UPLOAD_DIR, path.basename(removed.storedFile)), { force: true });
+  if (removed.iconFile) {
+    await fsp.rm(path.join(ICON_DIR, path.basename(removed.iconFile)), { force: true });
+  }
   await writeGames(games);
 
   res.json({ ok: true });
